@@ -45,10 +45,18 @@ for ccon = 1:rfsens_params.ncon
     % Input MTw, PDw, T1w multiecho images:
     structurals = rfsens_params.input(ccon).fnam;
     
+    %To skip coregistration, uncomment
+    for i = 1:2
+        coregmaps{i,1} = strrep(sensmaps(i,:),'.nii','.nii,1');
+        coregmaps{i,1} = strrep(coregmaps{i,1}, ' ','');
+        %coregmaps{i,1} = sensmaps(i,:);
+    end
+
+    % and comment out:
     %==========================================================================
     % Coregistering the images: each sensmap onto the corresponding structural
     %==========================================================================
-    coregmaps = coreg_sens_to_struct_images(structurals(1,:), sensmaps, calcpath, rfsens_params.input(ccon).tag);
+    %coregmaps = coreg_sens_to_struct_images(structurals(1,:), sensmaps, calcpath, rfsens_params.input(ccon).tag);
     
     %==========================================================================
     % Smoothing the coregistered images
@@ -58,7 +66,8 @@ for ccon = 1:rfsens_params.ncon
     %==========================================================================
     % Calculate quantitative RF sensitivity maps (HC/BC division)
     %==========================================================================
-    qsensmap = spm_imcalc(smoothedmaps, fullfile(calcpath, sprintf('sensMap_HC_over_BC_division_%s.nii',rfsens_params.input(ccon).tag)), 'i1./i2');
+    %qsensmap = spm_imcalc(smoothedmaps, fullfile(calcpath, sprintf('sensMap_HC_over_BC_division_%s.nii',rfsens_params.input(ccon).tag)), 'i1./i2');
+    qsensmap = spm_imcalc(smoothedmaps, fullfile(calcpath, sprintf('sensMap_HC_over_BC_division_%s.nii',rfsens_params.input(ccon).tag)), 'i1./i2',struct('dtype','float32'));
     qsensmap = qsensmap.fname;
     % set metadata
     input_files = sensmaps;
@@ -74,7 +83,8 @@ for ccon = 1:rfsens_params.ncon
     
     for i=1:nSTRUCT
         corrected_structurals{i} = fullfile(calcpath, spm_file(spm_file(structurals(i,:),'filename'),'suffix','_RFSC'));
-        spm_imcalc({structurals(i,:), qsensmap}, corrected_structurals{i}, 'i1./i2');
+        spm_imcalc({structurals(i,:), qsensmap}, corrected_structurals{i}, 'i1./i2',struct('dtype','float32'));
+        %spm_imcalc({structurals(i,:), qsensmap}, corrected_structurals{i}, 'i1./i2');
         % set metadata (relates only to original inputs to keep it
         % readable and trackable since intermediate calculation directories
         % might be cleaned up)
